@@ -1,0 +1,126 @@
+services:
+  web:
+    image: jitsi/web:${JITSI_IMAGE_VERSION:-stable}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    ports:
+      - "${HTTP_PORT}:80"
+    volumes:
+      - ${CONFIG}/web:/config
+      - ${CONFIG}/web/crontabs:/var/spool/cron/crontabs
+      - ${CONFIG}/transcripts:/usr/share/jitsi-meet/transcripts
+    environment:
+      - TZ
+      - PUBLIC_URL
+      - ENABLE_AUTH
+      - ENABLE_GUESTS
+      - AUTH_TYPE
+      - ENABLE_AUTO_LOGIN
+      - ENABLE_XMPP_WEBSOCKET
+      - ENABLE_COLIBRI_WEBSOCKET
+      - DISABLE_HTTPS
+      - ENABLE_HTTP_REDIRECT
+      - ENABLE_HSTS
+      - ENABLE_LETSENCRYPT
+      - XMPP_DOMAIN
+      - XMPP_AUTH_DOMAIN
+      - XMPP_GUEST_DOMAIN
+      - XMPP_MUC_DOMAIN
+      - XMPP_INTERNAL_MUC_DOMAIN
+      - XMPP_HIDDEN_DOMAIN
+      - XMPP_RECORDER_DOMAIN
+    depends_on:
+      - prosody
+      - jicofo
+      - jvb
+    networks:
+      meet.jitsi:
+
+  prosody:
+    image: jitsi/prosody:${JITSI_IMAGE_VERSION:-stable}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    expose:
+      - "${XMPP_PORT:-5222}"
+      - "${PROSODY_HTTP_PORT:-5280}"
+      - "5347"
+    volumes:
+      - ${CONFIG}/prosody/config:/config
+      - ${CONFIG}/prosody/prosody-plugins-custom:/prosody-plugins-custom
+    environment:
+      - TZ
+      - PUBLIC_URL
+      - AUTH_TYPE
+      - ENABLE_AUTH
+      - ENABLE_GUESTS
+      - ENABLE_XMPP_WEBSOCKET
+      - PROSODY_HTTP_PORT
+      - XMPP_DOMAIN
+      - XMPP_AUTH_DOMAIN
+      - XMPP_GUEST_DOMAIN
+      - XMPP_MUC_DOMAIN
+      - XMPP_INTERNAL_MUC_DOMAIN
+      - XMPP_HIDDEN_DOMAIN
+      - XMPP_RECORDER_DOMAIN
+      - XMPP_SERVER
+      - XMPP_PORT
+      - JICOFO_COMPONENT_SECRET
+      - JICOFO_AUTH_PASSWORD
+      - JVB_AUTH_USER
+      - JVB_AUTH_PASSWORD
+      - JVB_BREWERY_MUC
+      - JVB_XMPP_AUTH_DOMAIN
+    networks:
+      meet.jitsi:
+        aliases:
+          - ${XMPP_SERVER:-xmpp.meet.jitsi}
+
+  jicofo:
+    image: jitsi/jicofo:${JITSI_IMAGE_VERSION:-stable}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    volumes:
+      - ${CONFIG}/jicofo:/config
+    environment:
+      - TZ
+      - AUTH_TYPE
+      - ENABLE_AUTH
+      - ENABLE_AUTO_LOGIN
+      - XMPP_DOMAIN
+      - XMPP_AUTH_DOMAIN
+      - XMPP_INTERNAL_MUC_DOMAIN
+      - XMPP_MUC_DOMAIN
+      - XMPP_SERVER
+      - XMPP_PORT
+      - JICOFO_COMPONENT_SECRET
+      - JICOFO_AUTH_PASSWORD
+    depends_on:
+      - prosody
+    networks:
+      meet.jitsi:
+
+  jvb:
+    image: jitsi/jvb:${JITSI_IMAGE_VERSION:-stable}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    ports:
+      - "${JVB_PORT:-10000}:${JVB_PORT:-10000}/udp"
+    volumes:
+      - ${CONFIG}/jvb:/config
+    environment:
+      - TZ
+      - PUBLIC_URL
+      - XMPP_SERVER
+      - XMPP_PORT
+      - XMPP_AUTH_DOMAIN
+      - XMPP_INTERNAL_MUC_DOMAIN
+      - JVB_AUTH_USER
+      - JVB_AUTH_PASSWORD
+      - JVB_BREWERY_MUC
+      - JVB_XMPP_AUTH_DOMAIN
+      - JVB_PORT
+      - JVB_ADVERTISE_IPS
+      - ENABLE_COLIBRI_WEBSOCKET
+    depends_on:
+      - prosody
+    networks:
+      meet.jitsi:
+
+networks:
+  meet.jitsi:
